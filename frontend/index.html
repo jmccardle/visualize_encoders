@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encoder Model Playground</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Encoder-Only NLP Model Playground</h1>
+            <p class="subtitle">Interactive demos of bi-encoders, cross-encoders, and token classification</p>
+        </header>
+
+        <!-- Model Info Panel -->
+        <div class="model-info">
+            <h3>Available Models</h3>
+            <div id="modelList">Loading models...</div>
+            <div id="loadedModels" class="loaded-info"></div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tabs">
+            <button class="tab-button active" data-tab="encode">Encode</button>
+            <button class="tab-button" data-tab="compare">Compare</button>
+            <button class="tab-button" data-tab="classify">Classify</button>
+            <button class="tab-button" data-tab="extract">Extract</button>
+            <button class="tab-button" data-tab="batch">Batch</button>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="tab-content active" id="encode-tab">
+            <h2>Encode: Text → Vector Embedding</h2>
+            <p class="description">Bi-encoder creates dense vector representation of text</p>
+
+            <label for="encode-model">Model:</label>
+            <select id="encode-model">
+                <option value="all-MiniLM-L6-v2">all-MiniLM-L6-v2 (22M, 384-dim, fast)</option>
+                <option value="ModernBERT-base">ModernBERT-base (149M, 768-dim, 8K context)</option>
+            </select>
+
+            <label for="encode-text">Text:</label>
+            <textarea id="encode-text" rows="4" placeholder="Enter text to encode...">The quick brown fox jumps over the lazy dog.</textarea>
+
+            <button onclick="runEncode()">Encode Text</button>
+
+            <div id="encode-result" class="result"></div>
+        </div>
+
+        <div class="tab-content" id="compare-tab">
+            <h2>Compare: Text Pair → Similarity Score</h2>
+            <p class="description">Cross-encoder processes both texts jointly for accurate similarity</p>
+
+            <label for="compare-model">Model:</label>
+            <select id="compare-model">
+                <option value="cross-encoder/nli-deberta-v3-base">cross-encoder/nli-deberta-v3-base (86M)</option>
+            </select>
+
+            <label for="compare-text-a">Text A:</label>
+            <textarea id="compare-text-a" rows="3" placeholder="First text...">A dog is playing in the park.</textarea>
+
+            <label for="compare-text-b">Text B:</label>
+            <textarea id="compare-text-b" rows="3" placeholder="Second text...">A puppy is running outside.</textarea>
+
+            <button onclick="runCompare()">Compare Texts</button>
+
+            <div id="compare-result" class="result"></div>
+        </div>
+
+        <div class="tab-content" id="classify-tab">
+            <h2>Classify: Zero-Shot Classification</h2>
+            <p class="description">Classify text into arbitrary labels using NLI (no training required!)</p>
+
+            <label for="classify-model">Model:</label>
+            <select id="classify-model">
+                <option value="cross-encoder/nli-deberta-v3-base">cross-encoder/nli-deberta-v3-base (86M)</option>
+            </select>
+
+            <label for="classify-text">Text:</label>
+            <textarea id="classify-text" rows="3" placeholder="Text to classify...">I just bought a new laptop and it's amazing!</textarea>
+
+            <label for="classify-labels">Labels (comma-separated):</label>
+            <input type="text" id="classify-labels" value="technology, sports, politics, entertainment" placeholder="label1, label2, label3">
+
+            <label for="classify-template">Hypothesis Template:</label>
+            <input type="text" id="classify-template" value="This text is about {}." placeholder="This text is about {}.">
+
+            <button onclick="runClassify()">Classify Text</button>
+
+            <div id="classify-result" class="result"></div>
+        </div>
+
+        <div class="tab-content" id="extract-tab">
+            <h2>Extract: Token Classification & Entity Recognition</h2>
+            <p class="description">Label individual tokens or extract named entities</p>
+
+            <label for="extract-model">Model:</label>
+            <select id="extract-model">
+                <option value="dslim/bert-base-NER">dslim/bert-base-NER (110M, BIO tagging)</option>
+            </select>
+
+            <label for="extract-scheme">Tagging Scheme:</label>
+            <select id="extract-scheme">
+                <option value="BIO">BIO (Begin, Inside, Outside)</option>
+                <option value="binary">Binary (1/0 span identification)</option>
+            </select>
+
+            <label for="extract-text">Text:</label>
+            <textarea id="extract-text" rows="3" placeholder="Text with entities...">Apple Inc. was founded by Steve Jobs in Cupertino, California.</textarea>
+
+            <button onclick="runExtract()">Extract Entities</button>
+
+            <div id="extract-result" class="result"></div>
+        </div>
+
+        <div class="tab-content" id="batch-tab">
+            <h2>Batch Processing: CSV Upload</h2>
+            <p class="description">Process multiple texts to measure throughput and performance</p>
+
+            <label for="batch-capability">Capability:</label>
+            <select id="batch-capability">
+                <option value="encode">Encode</option>
+                <option value="compare">Compare</option>
+                <option value="classify">Classify</option>
+                <option value="extract">Extract</option>
+            </select>
+
+            <label for="batch-model">Model:</label>
+            <select id="batch-model">
+                <option value="all-MiniLM-L6-v2">all-MiniLM-L6-v2</option>
+                <option value="cross-encoder/nli-deberta-v3-base">cross-encoder/nli-deberta-v3-base</option>
+                <option value="dslim/bert-base-NER">dslim/bert-base-NER</option>
+                <option value="ModernBERT-base">ModernBERT-base</option>
+            </select>
+
+            <label for="batch-file">CSV File:</label>
+            <input type="file" id="batch-file" accept=".csv">
+            <p class="hint">For encode/classify/extract: CSV with 'text' column. For compare: 'text_a' and 'text_b' columns.</p>
+
+            <div id="batch-extra-params"></div>
+
+            <button onclick="runBatch()">Process Batch</button>
+
+            <div id="batch-result" class="result"></div>
+        </div>
+    </div>
+
+    <script src="/static/token-visualizer.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

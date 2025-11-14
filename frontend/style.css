@@ -1,0 +1,491 @@
+/* Minimal, clean styling for encoder playground */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background: #f5f5f5;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+header {
+    border-bottom: 2px solid #333;
+    padding-bottom: 20px;
+    margin-bottom: 30px;
+}
+
+h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #666;
+    font-size: 14px;
+}
+
+h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+
+h3 {
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+.description {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+/* Model Info Panel */
+.model-info {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    font-size: 13px;
+}
+
+.model-info h3 {
+    font-size: 16px;
+}
+
+#modelList {
+    margin: 10px 0;
+}
+
+.model-item {
+    padding: 8px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.model-item:last-child {
+    border-bottom: none;
+}
+
+.model-name {
+    font-weight: 600;
+}
+
+.model-details {
+    color: #666;
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.loaded-info {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e0e0e0;
+    font-size: 12px;
+    color: #666;
+}
+
+/* Tabs */
+.tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #ddd;
+}
+
+.tab-button {
+    padding: 10px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+    transition: all 0.2s;
+}
+
+.tab-button:hover {
+    color: #333;
+    background: #f5f5f5;
+}
+
+.tab-button.active {
+    color: #333;
+    border-bottom-color: #333;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* Form Elements */
+label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+input[type="text"],
+textarea,
+select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+textarea {
+    resize: vertical;
+    font-family: 'Courier New', monospace;
+}
+
+button {
+    margin-top: 15px;
+    padding: 12px 24px;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.2s;
+}
+
+button:hover {
+    background: #555;
+}
+
+button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.hint {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+}
+
+/* Results */
+.result {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f9f9f9;
+    border-radius: 4px;
+    border-left: 4px solid #333;
+}
+
+.result:empty {
+    display: none;
+}
+
+.result h4 {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.result pre {
+    background: #fff;
+    padding: 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.metadata {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #ddd;
+    font-size: 12px;
+    color: #666;
+}
+
+.metadata-item {
+    display: inline-block;
+    margin-right: 20px;
+}
+
+.metric {
+    font-weight: 600;
+    color: #333;
+}
+
+/* ============================================================================
+   Token Visualization System
+   ============================================================================ */
+
+/* Mode switching controls */
+.viz-controls {
+    margin: 15px 0;
+    padding: 10px;
+    background: #f9f9f9;
+    border-radius: 4px;
+}
+
+.viz-mode-btn {
+    padding: 6px 12px;
+    margin-right: 8px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.viz-mode-btn.active {
+    background: #333;
+    color: white;
+    border-color: #333;
+}
+
+/* Grid-based token visualization (all modes) */
+.token-grid {
+    display: inline-flex;
+    flex-wrap: wrap;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    padding: 10px;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    line-height: 1.8;
+}
+
+.token-cell {
+    display: inline-block;
+    white-space: pre;
+    margin: 0;
+    padding: 4px 6px;
+}
+
+.token-box {
+    border: 1px solid #999;
+    border-radius: 3px;
+}
+
+.token-plain {
+    /* Same padding and border as token-box for pixel-perfect alignment */
+    border: 1px solid transparent;
+    border-radius: 3px;
+}
+
+/* Mode 3: Vertical columns (token + underlines wrap together) */
+.span-visualization {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 10px;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.token-column {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+}
+
+.span-token {
+    cursor: pointer;
+    transition: box-shadow 0.2s;
+}
+
+.span-token.highlighted {
+    box-shadow: 0 0 0 2px #ffc107;
+}
+
+.underline-cell {
+    display: flex;
+    align-items: flex-start;
+    align-self: stretch;
+    margin: 0;
+    min-height: 20px;
+    flex-direction: row;
+}
+
+.underline-spacer {
+    /* Empty cell - invisible but maintains vertical space */
+    visibility: hidden;
+}
+
+.span-badge {
+    display: inline-block;
+    padding: 2px 5px;
+    font-size: 5px;
+    font-weight: 600;
+    border-radius: 3px;
+    border: 0;
+    color: #333;
+    margin-right: 0;
+    margin-top: 3px;
+    vertical-align: top;
+}
+
+.span-underline {
+    flex: 1;
+    height: 10px;
+    border-bottom: 3px solid;
+    margin: 0;
+}
+
+.span-underline.first {
+    border-left: 3px solid;
+    border-bottom-left-radius: 3px;
+}
+
+.span-underline.last {
+    border-right: 3px solid;
+    border-bottom-right-radius: 6px;
+}
+
+.span-underline.first.last {
+    /* Single-token span */
+    border-left: 3px solid;
+    border-right: 3px solid;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 6px;
+}
+
+/* Entity table (old style, kept for compatibility) */
+.entity-display {
+    margin: 15px 0;
+    line-height: 2;
+}
+
+.entity {
+    display: inline-block;
+    padding: 2px 6px;
+    margin: 2px;
+    border-radius: 3px;
+    font-size: 13px;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.entity.highlighted {
+    box-shadow: 0 0 0 3px #ffc107;
+}
+
+.entity-PER {
+    background: #FFB3BA;
+    border: 1px solid #FF8A94;
+}
+
+.entity-ORG {
+    background: #BAFFC9;
+    border: 1px solid #94FFA3;
+}
+
+.entity-LOC {
+    background: #BAE1FF;
+    border: 1px solid #94CBFF;
+}
+
+.entity-MISC {
+    background: #FFFFBA;
+    border: 1px solid #FFFF94;
+}
+
+.entity-SPAN {
+    background: #FFD4E5;
+    border: 1px solid #FFAECF;
+}
+
+.entity-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #666;
+    margin-left: 4px;
+}
+
+/* Predictions */
+.predictions {
+    margin: 15px 0;
+}
+
+.prediction-item {
+    display: flex;
+    align-items: center;
+    margin: 8px 0;
+}
+
+.prediction-label {
+    width: 150px;
+    font-weight: 500;
+}
+
+.prediction-bar {
+    flex: 1;
+    height: 24px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.prediction-fill {
+    height: 100%;
+    background: #333;
+    transition: width 0.3s;
+}
+
+.prediction-score {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+}
+
+/* Loading State */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.loading::after {
+    content: "Processing...";
+    display: block;
+    margin-top: 10px;
+    font-style: italic;
+    color: #666;
+}
+
+/* Error */
+.error {
+    background: #ffebee;
+    border-left-color: #f44336;
+    color: #c62828;
+}
