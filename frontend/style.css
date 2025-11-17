@@ -49,6 +49,12 @@ h3 {
     margin-bottom: 10px;
 }
 
+h4 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #333;
+}
+
 .description {
     color: #666;
     font-size: 14px;

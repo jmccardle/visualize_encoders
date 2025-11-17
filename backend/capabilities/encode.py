@@ -14,24 +14,52 @@ def encode_text(request: EncodeRequest) -> EncodeResponse:
     Encode text into a dense vector embedding.
 
     Returns embedding vector, tokenization details, and metadata.
+    For models that don't support encoding (cross-encoders, token-classifiers),
+    returns tokenization only if return_tokens=True.
     """
     # Load model (cached after first call)
     model = load_model(request.model_name)
     model_info = get_model_info(request.model_name)
+    model_type = model_info["type"]
 
-    # Time the encoding
-    start = time.perf_counter()
-    embedding = model.encode(request.text, convert_to_numpy=True)
-    inference_time_ms = (time.perf_counter() - start) * 1000
+    # Get tokenizer for different model types
+    if hasattr(model, 'tokenizer'):
+        tokenizer = model.tokenizer
+    elif hasattr(model, 'model') and hasattr(model.model, 'config'):
+        # For pipelines (token-classifiers)
+        tokenizer = model.tokenizer
+    else:
+        raise ValueError(f"Cannot access tokenizer for model type: {model_type}")
 
-    # Calculate embedding norm
-    embedding_norm = float(np.linalg.norm(embedding))
+    # Check if model supports encoding
+    can_encode = model_type == "bi-encoder"
+
+    if can_encode:
+        # Time the encoding
+        start = time.perf_counter()
+        embedding = model.encode(request.text, convert_to_numpy=True)
+        inference_time_ms = (time.perf_counter() - start) * 1000
+
+        # Calculate embedding norm
+        embedding_norm = float(np.linalg.norm(embedding))
+    else:
+        # For non-encoding models, only provide tokenization
+        if not request.return_tokens:
+            raise ValueError(f"Model {request.model_name} (type: {model_type}) does not support encoding. Use for tokenization only or choose a bi-encoder model.")
+
+        # Time just the tokenization
+        start = time.perf_counter()
+        # Dummy tokenization to measure time
+        _ = tokenizer.encode_plus(request.text, add_special_tokens=True, return_tensors=None)
+        inference_time_ms = (time.perf_counter() - start) * 1000
+
+        embedding = None
+        embedding_norm = None
 
     # Get tokenization details if requested
     tokens = None
     token_ids = None
     if request.return_tokens:
-        tokenizer = model.tokenizer
         encoded = tokenizer.encode_plus(
             request.text,
             add_special_tokens=True,
@@ -41,25 +69,35 @@ def encode_text(request: EncodeRequest) -> EncodeResponse:
         token_ids = encoded['input_ids']
 
     # Build response
-    result = {
-        "embedding": embedding.tolist(),
-        "embedding_dim": len(embedding),
-        "norm": embedding_norm
-    }
+    if can_encode:
+        result = {
+            "embedding": embedding.tolist(),
+            "embedding_dim": len(embedding),
+            "norm": embedding_norm
+        }
+    else:
+        # For tokenization-only
+        result = {
+            "embedding": None,
+            "embedding_dim": None,
+            "norm": None,
+            "tokenization_only": True
+        }
 
     intermediate = IntermediateRepresentation(
         tokens=tokens,
         token_ids=token_ids,
-        embeddings=embedding.tolist(),
-        embedding_dim=len(embedding),
-        pooling_strategy="mean"  # sentence-transformers uses mean pooling by default
+        embeddings=embedding.tolist() if can_encode else None,
+        embedding_dim=len(embedding) if can_encode else None,
+        pooling_strategy="mean" if can_encode else None
     )
 
     metadata = Metadata(
         model_name=request.model_name,
         model_params=model_info["params"],
         inference_time_ms=inference_time_ms,
-        sequence_length=len(tokens) if tokens else None
+        sequence_length=len(tokens) if tokens else None,
+        tokenizer_type=model_info.get("tokenizer_type")
     )
 
     return EncodeResponse(

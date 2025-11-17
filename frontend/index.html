@@ -13,16 +13,12 @@
             <p class="subtitle">Interactive demos of bi-encoders, cross-encoders, and token classification</p>
         </header>
 
-        <!-- Model Info Panel -->
-        <div class="model-info">
-            <h3>Available Models</h3>
-            <div id="modelList">Loading models...</div>
-            <div id="loadedModels" class="loaded-info"></div>
-        </div>
-
         <!-- Tab Navigation -->
         <div class="tabs">
-            <button class="tab-button active" data-tab="encode">Encode</button>
+            <button class="tab-button active" data-tab="intro">Intro</button>
+            <button class="tab-button" data-tab="models">Models</button>
+            <button class="tab-button" data-tab="tokens">Tokens</button>
+            <button class="tab-button" data-tab="encode">Encode</button>
             <button class="tab-button" data-tab="compare">Compare</button>
             <button class="tab-button" data-tab="classify">Classify</button>
             <button class="tab-button" data-tab="extract">Extract</button>
@@ -30,7 +26,73 @@
         </div>
 
         <!-- Tab Contents -->
-        <div class="tab-content active" id="encode-tab">
+
+        <!-- Intro Tab -->
+        <div class="tab-content active" id="intro-tab">
+            <h2>Encoder-Only Natural Language Processing</h2>
+            <p class="description">Small, fast, non-generative models for understanding tasks</p>
+
+            <h3>Capabilities</h3>
+
+            <div style="margin: 20px 0;">
+                <h4>Encode: Text → Vector Embedding</h4>
+                <p>Bi-encoders create dense vector representations of text for semantic search, clustering, and similarity tasks. Fast and efficient.</p>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4>Compare: Text Pair → Similarity Score</h4>
+                <p>Cross-encoders process both texts jointly for highly accurate similarity scoring. More accurate than bi-encoder cosine similarity, but slower.</p>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4>Classify: Zero-Shot Classification</h4>
+                <p>Use Natural Language Inference (NLI) models to classify text into arbitrary categories without any training. Just provide the labels!</p>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4>Extract: Token Classification & Named Entity Recognition</h4>
+                <p>Label individual tokens or extract named entities (people, organizations, locations) using sequence tagging with BIO or binary schemes.</p>
+            </div>
+
+            <div style="margin: 20px 0;">
+                <h4>Batch: High-Throughput Processing</h4>
+                <p>Process CSV files with hundreds or thousands of examples to measure throughput and benchmark performance.</p>
+            </div>
+        </div>
+
+        <!-- Models Tab -->
+        <div class="tab-content" id="models-tab">
+            <h2>Available Models</h2>
+            <p class="description">Four encoder models with different characteristics for speed/accuracy comparisons</p>
+
+            <div class="model-info">
+                <div id="modelList">Loading models...</div>
+                <div id="loadedModels" class="loaded-info"></div>
+            </div>
+        </div>
+
+        <!-- Tokens Tab -->
+        <div class="tab-content" id="tokens-tab">
+            <h2>Tokens: Understanding Tokenization</h2>
+            <p class="description">See how text is broken into tokens (subword units) by the encoder</p>
+
+            <label for="tokens-model">Model:</label>
+            <select id="tokens-model">
+                <option value="all-MiniLM-L6-v2">all-MiniLM-L6-v2 (22M, WordPiece)</option>
+                <option value="ModernBERT-base">ModernBERT-base (149M, WordPiece)</option>
+                <option value="cross-encoder/nli-deberta-v3-base">cross-encoder/nli-deberta-v3-base (86M, SentencePiece)</option>
+                <option value="dslim/bert-base-NER">dslim/bert-base-NER (110M, WordPiece)</option>
+            </select>
+
+            <label for="tokens-text">Text:</label>
+            <textarea id="tokens-text" rows="4" placeholder="Enter text to tokenize...">The quick brown fox jumps over the lazy dog.</textarea>
+
+            <button onclick="runTokenize()">Tokenize</button>
+
+            <div id="tokens-result" class="result"></div>
+        </div>
+
+        <div class="tab-content" id="encode-tab">
             <h2>Encode: Text → Vector Embedding</h2>
             <p class="description">Bi-encoder creates dense vector representation of text</p>
 

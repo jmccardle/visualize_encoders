@@ -17,6 +17,7 @@ class Metadata(BaseModel):
     inference_time_ms: float
     sequence_length: Optional[int] = None
     batch_size: Optional[int] = None
+    tokenizer_type: Optional[str] = None  # "WordPiece", "BPE", "SentencePiece"
 
 
 class IntermediateRepresentation(BaseModel):
@@ -143,6 +144,7 @@ class ModelInfo(BaseModel):
     params: str  # "22M", "149M"
     max_seq_length: int
     embedding_dim: Optional[int] = None
+    tokenizer_type: str  # "WordPiece", "BPE", "SentencePiece"
     description: str
 
 

@@ -69,6 +69,71 @@ async function updateLoadedModels() {
 }
 
 // ============================================================================
+// Tokenize (Tokens Tab)
+// ============================================================================
+
+let tokensVisualizer = null;
+
+async function runTokenize() {
+    const resultDiv = document.getElementById('tokens-result');
+    const text = document.getElementById('tokens-text').value;
+    const modelName = document.getElementById('tokens-model').value;
+
+    if (!text.trim()) {
+        resultDiv.innerHTML = '<span class="error">Please enter text</span>';
+        return;
+    }
+
+    resultDiv.className = 'result loading';
+    resultDiv.innerHTML = 'Tokenizing...';
+
+    try {
+        const response = await fetch(`${API_BASE}/encode`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                text: text,
+                model_name: modelName,
+                return_tokens: true
+            })
+        });
+
+        const data = await response.json();
+        resultDiv.className = 'result';
+
+        // Build token array with dummy labels for visualizer
+        const tokens = data.intermediate.tokens.map((token, i) => ({
+            token: token,
+            label: 'O',
+            position: i,
+            confidence: 1.0
+        }));
+
+        resultDiv.innerHTML = `
+            <h4>Token Visualization</h4>
+            <div id="tokens-viz-container"></div>
+
+            <div class="metadata">
+                <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> tokenization time</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
+            </div>
+        `;
+
+        // Initialize visualizer in Mode 1 (tokens)
+        tokensVisualizer = new TokenVisualizer('tokens-viz-container');
+        tokensVisualizer.setData(tokens, []);
+        tokensVisualizer.setMode('tokens');
+
+        updateLoadedModels();
+    } catch (error) {
+        resultDiv.className = 'result error';
+        resultDiv.innerHTML = `Error: ${error.message}`;
+    }
+}
+
+// ============================================================================
 // Encode
 // ============================================================================
 
@@ -115,6 +180,7 @@ async function runEncode() {
 
             <div class="metadata">
                 <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
                 <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
                 <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
             </div>
@@ -179,6 +245,7 @@ async function runCompare() {
 
             <div class="metadata">
                 <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
                 <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
                 <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
             </div>
@@ -247,6 +314,7 @@ async function runClassify() {
 
             <div class="metadata">
                 <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
                 <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
                 <span class="metadata-item"><span class="metric">${data.result.num_labels}</span> labels evaluated</span>
             </div>
@@ -322,6 +390,7 @@ async function runExtract() {
 
             <div class="metadata">
                 <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
                 <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
                 <span class="metadata-item"><span class="metric">${taggingScheme}</span> tagging scheme</span>
             </div>

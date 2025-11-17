@@ -95,7 +95,8 @@ def classify_text(request: ClassifyRequest) -> ClassifyResponse:
         model_params=model_info["params"],
         inference_time_ms=inference_time_ms,
         sequence_length=len(tokens),
-        batch_size=len(request.labels)  # Number of hypotheses evaluated
+        batch_size=len(request.labels),  # Number of hypotheses evaluated
+        tokenizer_type=model_info.get("tokenizer_type")
     )
 
     return ClassifyResponse(

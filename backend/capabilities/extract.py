@@ -273,7 +273,8 @@ def extract_entities(request: ExtractRequest) -> ExtractResponse:
         model_name=request.model_name,
         model_params=model_info["params"],
         inference_time_ms=inference_time_ms,
-        sequence_length=len(tokens)
+        sequence_length=len(tokens),
+        tokenizer_type=model_info.get("tokenizer_type")
     )
 
     return ExtractResponse(

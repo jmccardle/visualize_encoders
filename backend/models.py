@@ -22,6 +22,7 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "params": "22M",
         "max_seq_length": 256,
         "embedding_dim": 384,
+        "tokenizer_type": "WordPiece",
         "description": "Fast sentence encoder, ideal for semantic search and similarity",
         "loader": lambda: SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
     },
@@ -31,6 +32,7 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "params": "86M",
         "max_seq_length": 512,
         "embedding_dim": None,
+        "tokenizer_type": "SentencePiece",
         "description": "Cross-encoder for pairwise comparison and zero-shot classification",
         "loader": lambda: CrossEncoder('cross-encoder/nli-deberta-v3-base')
     },
@@ -40,6 +42,7 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "params": "110M",
         "max_seq_length": 512,
         "embedding_dim": 768,
+        "tokenizer_type": "WordPiece",
         "description": "BERT fine-tuned for Named Entity Recognition (BIO tagging)",
         "loader": lambda: pipeline("ner", model="dslim/bert-base-NER", aggregation_strategy="none")
     },
@@ -49,6 +52,7 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "params": "149M",
         "max_seq_length": 8192,
         "embedding_dim": 768,
+        "tokenizer_type": "WordPiece",
         "description": "Modern encoder with 8K context, Flash Attention, RoPE (Dec 2024)",
         "loader": lambda: SentenceTransformer('answerdotai/ModernBERT-base')
     }
@@ -74,6 +78,7 @@ def list_available_models() -> list[ModelInfo]:
             params=info["params"],
             max_seq_length=info["max_seq_length"],
             embedding_dim=info["embedding_dim"],
+            tokenizer_type=info["tokenizer_type"],
             description=info["description"]
         ))
     return models
