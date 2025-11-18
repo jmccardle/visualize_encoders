@@ -1,6 +1,6 @@
 // API client and UI logic for encoder playground
 
-const API_BASE = 'http://localhost:9400/api';
+const API_BASE = '/api';
 
 // ============================================================================
 // Tab Management
