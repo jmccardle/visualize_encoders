@@ -93,8 +93,8 @@
         </div>
 
         <div class="tab-content" id="encode-tab">
-            <h2>Encode: Text → Vector Embedding</h2>
-            <p class="description">Bi-encoder creates dense vector representation of text</p>
+            <h2>Encode: Token-Level Embeddings & [CLS] Token</h2>
+            <p class="description">Explore per-token embeddings and compare tokens across sentences</p>
 
             <label for="encode-model">Model:</label>
             <select id="encode-model">
@@ -102,21 +102,30 @@
                 <option value="ModernBERT-base">ModernBERT-base (149M, 768-dim, 8K context)</option>
             </select>
 
-            <label for="encode-text">Text:</label>
-            <textarea id="encode-text" rows="4" placeholder="Enter text to encode...">The quick brown fox jumps over the lazy dog.</textarea>
+            <h3>Text 1</h3>
+            <label for="encode-text-1">Text:</label>
+            <textarea id="encode-text-1" rows="3" placeholder="Enter first text...">The bank by the river was muddy.</textarea>
+            <button onclick="runEncode(1)">Encode Text 1</button>
+            <div id="encode-result-1" class="result"></div>
 
-            <button onclick="runEncode()">Encode Text</button>
+            <h3>Text 2</h3>
+            <label for="encode-text-2">Text:</label>
+            <textarea id="encode-text-2" rows="3" placeholder="Enter second text...">I deposited money at the bank.</textarea>
+            <button onclick="runEncode(2)">Encode Text 2</button>
+            <div id="encode-result-2" class="result"></div>
 
-            <div id="encode-result" class="result"></div>
+            <h3>Bi-Encoder Token Comparison</h3>
+            <div id="encode-comparison" class="result"></div>
         </div>
 
         <div class="tab-content" id="compare-tab">
-            <h2>Compare: Text Pair → Similarity Score</h2>
-            <p class="description">Cross-encoder processes both texts jointly for accurate similarity</p>
+            <h2>Compare: Natural Language Inference (NLI)</h2>
+            <p class="description">Cross-encoder predicts logical relationship: entailment, contradiction, or neutral</p>
 
             <label for="compare-model">Model:</label>
             <select id="compare-model">
-                <option value="cross-encoder/nli-deberta-v3-base">cross-encoder/nli-deberta-v3-base (86M)</option>
+                <option value="cross-encoder/nli-deberta-v3-base">cross-encoder/nli-deberta-v3-base (NLI - logical reasoning)</option>
+                <option value="cross-encoder/stsb-roberta-base">cross-encoder/stsb-roberta-base (Similarity - relatedness)</option>
             </select>
 
             <label for="compare-text-a">Text A:</label>

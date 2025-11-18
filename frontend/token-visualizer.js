@@ -20,7 +20,9 @@ const LABEL_COLORS = {
     'ORG': '#BAFFC9',  // Mint green
     'LOC': '#BAE1FF',  // Sky blue
     'MISC': '#FFFFBA', // Pale yellow
-    'SPAN': '#FFD4E5'  // Light pink for binary
+    'SPAN': '#FFD4E5', // Light pink for binary
+    'TEXT_A': '#FFB3BA',  // Salmon/red for first text
+    'TEXT_B': '#BAE1FF'   // Sky blue for second text
 };
 
 class TokenVisualizer {
@@ -29,6 +31,15 @@ class TokenVisualizer {
         this.mode = 'tokens'; // 'tokens', 'labels', 'spans'
         this.tokens = [];
         this.entities = [];
+    }
+
+    /**
+     * Escape HTML special characters
+     */
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
 
     /**
@@ -77,6 +88,7 @@ class TokenVisualizer {
             const prevToken = idx > 0 ? this.tokens[idx - 1].token : null;
             const formatted = this.formatTokenText(tok.token, prevToken);
             const displayText = (formatted.hasLeadingSpace ? ' ' : '') + formatted.text;
+            const escapedText = this.escapeHtml(displayText);
             const hasLabel = tok.label !== 'O' && tok.label !== '0';
 
             // Mode 1: all tokens get background
@@ -85,7 +97,7 @@ class TokenVisualizer {
 
             if (!showBackground) {
                 // No background - just plain text in grid cell
-                return `<span class="token-cell token-plain">${displayText}</span>`;
+                return `<span class="token-cell token-plain">${escapedText}</span>`;
             }
 
             // Determine color
@@ -99,7 +111,7 @@ class TokenVisualizer {
                 bgColor = LABEL_COLORS[labelType] || LABEL_COLORS['MISC'];
             }
 
-            return `<span class="token-cell token-box" style="background-color: ${bgColor};" data-position="${idx}">${displayText}</span>`;
+            return `<span class="token-cell token-box" style="background-color: ${bgColor};" data-position="${idx}">${escapedText}</span>`;
         }).join('');
 
         return `<div class="token-grid">${tokensHtml}</div>`;
@@ -150,6 +162,7 @@ class TokenVisualizer {
             const prevToken = idx > 0 ? this.tokens[idx - 1].token : null;
             const formatted = this.formatTokenText(tok.token, prevToken);
             const displayText = (formatted.hasLeadingSpace ? ' ' : '') + formatted.text;
+            const escapedText = this.escapeHtml(displayText);
             const spanId = this.getSpanIdForToken(idx, spans);
             const bgColor = TOKEN_COLORS[idx % TOKEN_COLORS.length];
 
@@ -157,7 +170,7 @@ class TokenVisualizer {
             html += '<div class="token-column">';
 
             // Token cell
-            html += `<span class="token-cell token-box span-token" style="background-color: ${bgColor};" data-position="${idx}" data-span-id="${spanId}">${displayText}</span>`;
+            html += `<span class="token-cell token-box span-token" style="background-color: ${bgColor};" data-position="${idx}" data-span-id="${spanId}">${escapedText}</span>`;
 
             // Underline cells for each track
             for (let track = 0; track <= maxTrack; track++) {

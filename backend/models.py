@@ -33,8 +33,20 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "max_seq_length": 512,
         "embedding_dim": None,
         "tokenizer_type": "SentencePiece",
-        "description": "Cross-encoder for pairwise comparison and zero-shot classification",
+        "output_type": "nli",  # Returns [contradiction, neutral, entailment]
+        "description": "NLI cross-encoder for logical reasoning (entailment, contradiction, neutral)",
         "loader": lambda: CrossEncoder('cross-encoder/nli-deberta-v3-base')
+    },
+    "cross-encoder/stsb-roberta-base": {
+        "type": "cross-encoder",
+        "capabilities": ["compare"],
+        "params": "125M",
+        "max_seq_length": 512,
+        "embedding_dim": None,
+        "tokenizer_type": "BPE",
+        "output_type": "similarity",  # Returns single similarity score
+        "description": "Semantic similarity cross-encoder trained on STS benchmark (0-5 scale)",
+        "loader": lambda: CrossEncoder('cross-encoder/stsb-roberta-base')
     },
     "dslim/bert-base-NER": {
         "type": "token-classifier",

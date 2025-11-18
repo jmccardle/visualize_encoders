@@ -37,7 +37,24 @@ def encode_text(request: EncodeRequest) -> EncodeResponse:
     if can_encode:
         # Time the encoding
         start = time.perf_counter()
+
+        # Get both pooled embedding and per-token embeddings
         embedding = model.encode(request.text, convert_to_numpy=True)
+
+        # Get per-token embeddings by running inference manually
+        import torch
+        features = model.tokenize([request.text])
+
+        # Move to model's device
+        features = {k: v.to(model.device) for k, v in features.items()}
+
+        with torch.no_grad():
+            output = model.forward(features)
+            # Extract token embeddings from the last hidden layer
+            # Shape: (batch_size, seq_len, hidden_dim) -> (seq_len, hidden_dim)
+            token_embeddings_tensor = output['token_embeddings'][0]
+            token_embeddings = token_embeddings_tensor.cpu().numpy()
+
         inference_time_ms = (time.perf_counter() - start) * 1000
 
         # Calculate embedding norm
@@ -73,7 +90,9 @@ def encode_text(request: EncodeRequest) -> EncodeResponse:
         result = {
             "embedding": embedding.tolist(),
             "embedding_dim": len(embedding),
-            "norm": embedding_norm
+            "norm": embedding_norm,
+            "token_embeddings": token_embeddings.tolist(),  # (seq_len, hidden_dim)
+            "num_tokens": len(token_embeddings)
         }
     else:
         # For tokenization-only

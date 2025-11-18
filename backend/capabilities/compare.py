@@ -18,6 +18,7 @@ def compare_texts(request: CompareRequest) -> CompareResponse:
     # Load model (cached after first call)
     model = load_model(request.model_name)
     model_info = get_model_info(request.model_name)
+    output_type = model_info.get("output_type", "nli")  # Default to NLI for backwards compat
 
     # Time the comparison
     start = time.perf_counter()
@@ -26,27 +27,66 @@ def compare_texts(request: CompareRequest) -> CompareResponse:
     scores = model.predict([(request.text_a, request.text_b)])
     inference_time_ms = (time.perf_counter() - start) * 1000
 
-    # Convert to Python float (handle numpy array/scalar properly)
-    score = float(np.asarray(scores).flatten()[0])
+    if output_type == "similarity":
+        # Similarity models return a normalized score in [0, 1] range
+        # We convert to the 0-5 STS benchmark scale for interpretability
+        normalized_score = float(np.asarray(scores).flatten()[0])
+        normalized_score = max(0.0, min(1.0, normalized_score))  # Clamp to [0, 1]
 
-    # Convert score to [0, 1] range
-    # NLI models typically output raw logits, but CrossEncoder normalizes them
-    # For safety, we'll apply sigmoid if score is outside [0, 1]
-    if score < 0 or score > 1:
-        score = float(1 / (1 + np.exp(-score)))  # sigmoid
+        # Convert to 0-5 STS scale
+        similarity_score = normalized_score * 5.0
 
-    # Determine label based on threshold
-    if score >= 0.7:
-        label = "high similarity"
-    elif score >= 0.4:
-        label = "moderate similarity"
+        # Determine label based on STS score
+        if similarity_score >= 4.0:
+            label = "highly similar"
+        elif similarity_score >= 3.0:
+            label = "moderately similar"
+        elif similarity_score >= 2.0:
+            label = "somewhat similar"
+        else:
+            label = "dissimilar"
+
+        result = {
+            "output_type": "similarity",
+            "similarity_score": similarity_score,
+            "normalized_score": normalized_score,
+            "label": label,
+            "text_a_length": len(request.text_a),
+            "text_b_length": len(request.text_b)
+        }
     else:
-        label = "low similarity"
+        # NLI models return 3 logits: [contradiction, neutral, entailment]
+        logits = np.asarray(scores).flatten()
+
+        # Apply softmax to convert logits to probabilities
+        exp_logits = np.exp(logits - np.max(logits))  # Subtract max for numerical stability
+        probabilities = exp_logits / exp_logits.sum()
+
+        # Extract individual probabilities
+        contradiction_prob = float(probabilities[0])
+        neutral_prob = float(probabilities[1])
+        entailment_prob = float(probabilities[2])
+
+        # Determine the predicted label (highest probability)
+        predicted_idx = int(np.argmax(probabilities))
+        label_names = ["contradiction", "neutral", "entailment"]
+        predicted_label = label_names[predicted_idx]
+        predicted_score = float(probabilities[predicted_idx])
+
+        result = {
+            "output_type": "nli",
+            "contradiction": contradiction_prob,
+            "neutral": neutral_prob,
+            "entailment": entailment_prob,
+            "predicted_label": predicted_label,
+            "predicted_score": predicted_score,
+            "text_a_length": len(request.text_a),
+            "text_b_length": len(request.text_b)
+        }
 
     # Get tokenization details
     tokenizer = model.tokenizer
     # Cross-encoder concatenates: [CLS] text_a [SEP] text_b [SEP]
-    combined_text = f"{request.text_a} {request.text_b}"
     encoded = tokenizer.encode_plus(
         request.text_a,
         request.text_b,
@@ -55,14 +95,6 @@ def compare_texts(request: CompareRequest) -> CompareResponse:
     )
     tokens = tokenizer.convert_ids_to_tokens(encoded['input_ids'])
     token_ids = encoded['input_ids']
-
-    # Build response
-    result = {
-        "similarity_score": float(score),
-        "label": label,
-        "text_a_length": len(request.text_a),
-        "text_b_length": len(request.text_b)
-    }
 
     intermediate = IntermediateRepresentation(
         tokens=tokens,

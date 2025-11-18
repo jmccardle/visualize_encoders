@@ -134,12 +134,18 @@ async function runTokenize() {
 }
 
 // ============================================================================
-// Encode
+// Encode - Token-Level Embeddings
 // ============================================================================
 
-async function runEncode() {
-    const resultDiv = document.getElementById('encode-result');
-    const text = document.getElementById('encode-text').value;
+// State for encode tab
+const encodeState = {
+    text1: null, // {tokens, tokenEmbeddings, selectedIdx, data}
+    text2: null  // {tokens, tokenEmbeddings, selectedIdx, data}
+};
+
+async function runEncode(textNum) {
+    const resultDiv = document.getElementById(`encode-result-${textNum}`);
+    const text = document.getElementById(`encode-text-${textNum}`).value;
     const modelName = document.getElementById('encode-model').value;
 
     if (!text.trim()) {
@@ -164,27 +170,17 @@ async function runEncode() {
         const data = await response.json();
         resultDiv.className = 'result';
 
-        // Display results
-        const embedding = data.result.embedding;
-        const embeddingPreview = embedding.slice(0, 10).map(v => v.toFixed(4)).join(', ');
+        // Store data in state
+        const stateKey = `text${textNum}`;
+        encodeState[stateKey] = {
+            tokens: data.intermediate.tokens,
+            tokenEmbeddings: data.result.token_embeddings,
+            selectedIdx: 0,  // Auto-select [CLS] token (index 0)
+            data: data
+        };
 
-        resultDiv.innerHTML = `
-            <h4>Embedding Vector</h4>
-            <p><strong>Dimension:</strong> ${data.result.embedding_dim}</p>
-            <p><strong>Norm:</strong> ${data.result.norm.toFixed(4)}</p>
-            <p><strong>First 10 values:</strong> [${embeddingPreview}, ...]</p>
-
-            <h4>Tokenization</h4>
-            <p><strong>Tokens (${data.intermediate.tokens.length}):</strong></p>
-            <pre>${data.intermediate.tokens.join(' ')}</pre>
-
-            <div class="metadata">
-                <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
-                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
-                <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
-                <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
-            </div>
-        `;
+        // Render the visualization
+        renderEncodeResult(textNum);
 
         updateLoadedModels();
     } catch (error) {
@@ -193,9 +189,118 @@ async function runEncode() {
     }
 }
 
+function renderEncodeResult(textNum) {
+    const stateKey = `text${textNum}`;
+    const state = encodeState[stateKey];
+    const resultDiv = document.getElementById(`encode-result-${textNum}`);
+    const data = state.data;
+
+    // Build token visualization with click handlers
+    const tokensHtml = state.tokens.map((token, idx) => {
+        const isSelected = idx === state.selectedIdx;
+        const className = `token-clickable ${isSelected ? 'token-selected' : ''}`;
+        return `<span class="${className}" data-text="${textNum}" data-idx="${idx}">${token}</span>`;
+    }).join(' ');
+
+    // Get selected token embedding
+    const selectedEmbedding = state.tokenEmbeddings[state.selectedIdx];
+    const embeddingPreview = selectedEmbedding.slice(0, 10).map(v => v.toFixed(4)).join(', ');
+    const embeddingNorm = Math.sqrt(selectedEmbedding.reduce((sum, v) => sum + v * v, 0));
+
+    resultDiv.innerHTML = `
+        <h4>Token Visualization (click to select)</h4>
+        <div class="token-viz-clickable">
+            ${tokensHtml}
+        </div>
+
+        <h4>Selected Token: <code>${state.tokens[state.selectedIdx]}</code></h4>
+        <p><strong>Token Embedding Dimension:</strong> ${selectedEmbedding.length}</p>
+        <p><strong>Norm:</strong> ${embeddingNorm.toFixed(4)}</p>
+        <p><strong>First 10 values:</strong> [${embeddingPreview}, ...]</p>
+
+        <h4>Sentence Embedding (pooled)</h4>
+        <p><strong>Dimension:</strong> ${data.result.embedding_dim}</p>
+        <p><strong>Norm:</strong> ${data.result.norm.toFixed(4)}</p>
+
+        <div class="metadata">
+            <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+            <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
+            <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
+            <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
+        </div>
+    `;
+
+    // Attach click handlers
+    resultDiv.querySelectorAll('.token-clickable').forEach(span => {
+        span.addEventListener('click', () => {
+            const textNum = parseInt(span.dataset.text);
+            const idx = parseInt(span.dataset.idx);
+            selectToken(textNum, idx);
+        });
+    });
+
+    // Update comparison section
+    updateTokenComparison();
+}
+
+function selectToken(textNum, idx) {
+    const stateKey = `text${textNum}`;
+    encodeState[stateKey].selectedIdx = idx;
+    renderEncodeResult(textNum);
+}
+
+function updateTokenComparison() {
+    const comparisonDiv = document.getElementById('encode-comparison');
+
+    // Check if both texts are encoded
+    if (!encodeState.text1 || !encodeState.text2) {
+        comparisonDiv.innerHTML = '<em>Encode both texts to compare token embeddings</em>';
+        return;
+    }
+
+    const emb1 = encodeState.text1.tokenEmbeddings[encodeState.text1.selectedIdx];
+    const emb2 = encodeState.text2.tokenEmbeddings[encodeState.text2.selectedIdx];
+    const token1 = encodeState.text1.tokens[encodeState.text1.selectedIdx];
+    const token2 = encodeState.text2.tokens[encodeState.text2.selectedIdx];
+
+    // Calculate metrics
+    const dotProduct = emb1.reduce((sum, v, i) => sum + v * emb2[i], 0);
+    const norm1 = Math.sqrt(emb1.reduce((sum, v) => sum + v * v, 0));
+    const norm2 = Math.sqrt(emb2.reduce((sum, v) => sum + v * v, 0));
+    const cosineSimilarity = dotProduct / (norm1 * norm2);
+
+    // L2 distance (Euclidean)
+    const l2Distance = Math.sqrt(emb1.reduce((sum, v, i) => sum + Math.pow(v - emb2[i], 2), 0));
+
+    comparisonDiv.className = 'result';
+    comparisonDiv.innerHTML = `
+        <h4>Comparing Tokens</h4>
+        <p><strong>Token 1:</strong> <code>${token1}</code> (Text 1)</p>
+        <p><strong>Token 2:</strong> <code>${token2}</code> (Text 2)</p>
+
+        <div style="margin-top: 20px;">
+            <h4>Similarity Metrics</h4>
+            <p><strong>Cosine Similarity:</strong> <span class="metric">${cosineSimilarity.toFixed(4)}</span>
+               <span style="color: #666;">(1.0 = identical, -1.0 = opposite)</span></p>
+            <p><strong>Dot Product:</strong> <span class="metric">${dotProduct.toFixed(4)}</span></p>
+            <p><strong>L2 Distance:</strong> <span class="metric">${l2Distance.toFixed(4)}</span>
+               <span style="color: #666;">(0.0 = identical)</span></p>
+        </div>
+
+        <div style="margin-top: 15px; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+            <p style="margin: 0; color: #666; font-size: 0.9em;">
+                💡 <strong>Tip:</strong> Compare [CLS] tokens to see sentence-level similarity,
+                or compare the same word ("bank") in different contexts to see polysemy!
+            </p>
+        </div>
+    `;
+}
+
 // ============================================================================
 // Compare
 // ============================================================================
+
+let compareVisualizer = null;
 
 async function runCompare() {
     const resultDiv = document.getElementById('compare-result');
@@ -225,31 +330,150 @@ async function runCompare() {
         const data = await response.json();
         resultDiv.className = 'result';
 
-        const score = data.result.similarity_score;
-        const scorePercent = (score * 100).toFixed(1);
+        const outputType = data.result.output_type || 'nli';
 
-        resultDiv.innerHTML = `
-            <h4>Similarity Score</h4>
-            <div class="predictions">
-                <div class="prediction-item">
-                    <div class="prediction-label">${data.result.label}</div>
-                    <div class="prediction-bar">
-                        <div class="prediction-fill" style="width: ${scorePercent}%"></div>
-                        <div class="prediction-score">${scorePercent}%</div>
+        if (outputType === 'similarity') {
+            // Similarity model output
+            const simScore = data.result.similarity_score;
+            const normScore = data.result.normalized_score;
+            const label = data.result.label;
+
+            resultDiv.innerHTML = `
+                <h4>Semantic Similarity Score</h4>
+                <p><strong>Similarity:</strong> <span style="font-size: 1.5em; font-weight: 600; color: #2E7D32;">${simScore.toFixed(2)}</span> / 5.0</p>
+                <p><strong>Assessment:</strong> ${label}</p>
+
+                <div class="predictions">
+                    <div class="prediction-item">
+                        <div class="prediction-label">Similarity</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill" style="width: ${(normScore * 100).toFixed(1)}%; background: #4CAF50;"></div>
+                            <div class="prediction-score">${(normScore * 100).toFixed(1)}%</div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <h4>Combined Input</h4>
-            <pre>${data.intermediate.tokens.join(' ')}</pre>
+                <div style="margin-top: 15px; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+                    <p style="margin: 0; color: #666; font-size: 0.9em;">
+                        <strong>STS Benchmark Scale:</strong><br>
+                        • <strong>5:</strong> Completely equivalent, same meaning<br>
+                        • <strong>4:</strong> Mostly equivalent, minor differences<br>
+                        • <strong>3:</strong> Roughly equivalent, some differences<br>
+                        • <strong>2:</strong> Not equivalent, but share some details<br>
+                        • <strong>1:</strong> Not equivalent, but on same topic<br>
+                        • <strong>0:</strong> Completely different topics
+                    </p>
+                </div>
 
-            <div class="metadata">
-                <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
-                <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
-                <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
-                <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
-            </div>
-        `;
+                <h4>Combined Input Tokens</h4>
+                <div id="compare-viz-container"></div>
+
+                <div class="metadata">
+                    <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+                    <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
+                    <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
+                    <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
+                </div>
+            `;
+        } else {
+            // NLI model output
+            const contradiction = data.result.contradiction;
+            const neutral = data.result.neutral;
+            const entailment = data.result.entailment;
+            const predictedLabel = data.result.predicted_label;
+
+            resultDiv.innerHTML = `
+                <h4>Natural Language Inference (NLI) Results</h4>
+                <p><strong>Predicted Relationship:</strong> <span style="font-size: 1.2em; font-weight: 600; color: #2E7D32;">${predictedLabel.toUpperCase()}</span></p>
+
+                <div class="predictions">
+                    <div class="prediction-item">
+                        <div class="prediction-label">Contradiction</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill" style="width: ${(contradiction * 100).toFixed(1)}%; background: #f44336;"></div>
+                            <div class="prediction-score">${(contradiction * 100).toFixed(1)}%</div>
+                        </div>
+                    </div>
+                    <div class="prediction-item">
+                        <div class="prediction-label">Neutral</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill" style="width: ${(neutral * 100).toFixed(1)}%; background: #FFC107;"></div>
+                            <div class="prediction-score">${(neutral * 100).toFixed(1)}%</div>
+                        </div>
+                    </div>
+                    <div class="prediction-item">
+                        <div class="prediction-label">Entailment</div>
+                        <div class="prediction-bar">
+                            <div class="prediction-fill" style="width: ${(entailment * 100).toFixed(1)}%; background: #4CAF50;"></div>
+                            <div class="prediction-score">${(entailment * 100).toFixed(1)}%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 15px; padding: 10px; background: #f5f5f5; border-radius: 4px;">
+                    <p style="margin: 0; color: #666; font-size: 0.9em;">
+                        <strong>NLI Explained:</strong><br>
+                        • <strong>Entailment:</strong> Text B logically follows from Text A<br>
+                        • <strong>Contradiction:</strong> Text B contradicts Text A<br>
+                        • <strong>Neutral:</strong> No clear logical relationship
+                    </p>
+                </div>
+
+                <h4>Combined Input Tokens</h4>
+                <div id="compare-viz-container"></div>
+
+                <div class="metadata">
+                    <span class="metadata-item"><span class="metric">${data.metadata.inference_time_ms.toFixed(2)}ms</span> inference time</span>
+                    <span class="metadata-item"><span class="metric">${data.metadata.tokenizer_type}</span> tokenizer</span>
+                    <span class="metadata-item"><span class="metric">${data.metadata.model_params}</span> parameters</span>
+                    <span class="metadata-item"><span class="metric">${data.metadata.sequence_length}</span> tokens</span>
+                </div>
+            `;
+        }
+
+        // Build token visualization
+        // Cross-encoder formats:
+        // BERT/DeBERTa: [CLS] text_a_tokens [SEP] text_b_tokens [SEP]
+        // RoBERTa: <s> text_a_tokens </s></s> text_b_tokens </s>
+        const tokens = data.intermediate.tokens;
+        const tokenObjects = tokens.map((token, i) => {
+            let label = 'O';  // Default: no label (for special tokens)
+
+            // Detect separator tokens (both BERT and RoBERTa style)
+            const isSeparator = (tok) => tok === '[SEP]' || tok === '</s>';
+            const isSpecial = (tok) => tok === '[CLS]' || tok === '[SEP]' || tok === '<s>' || tok === '</s>';
+
+            // Find separator indices
+            const separatorIndices = [];
+            tokens.forEach((tok, idx) => {
+                if (isSeparator(tok)) {
+                    separatorIndices.push(idx);
+                }
+            });
+
+            const firstSepIdx = separatorIndices.length > 0 ? separatorIndices[0] : -1;
+            const lastSepIdx = separatorIndices.length > 0 ? separatorIndices[separatorIndices.length - 1] : -1;
+
+            if (isSpecial(token)) {
+                label = 'O';  // Special tokens stay plain
+            } else if (i > 0 && firstSepIdx !== -1 && i < firstSepIdx) {
+                label = 'TEXT_A';  // Tokens from text_a (red)
+            } else if (firstSepIdx !== -1 && i > firstSepIdx && lastSepIdx !== -1 && i < lastSepIdx) {
+                label = 'TEXT_B';  // Tokens from text_b (blue)
+            }
+
+            return {
+                token: token,
+                label: label,
+                position: i,
+                confidence: 1.0
+            };
+        });
+
+        // Initialize visualizer in Mode 2 (labels)
+        compareVisualizer = new TokenVisualizer('compare-viz-container');
+        compareVisualizer.setData(tokenObjects, []);
+        compareVisualizer.setMode('labels');
 
         updateLoadedModels();
     } catch (error) {
